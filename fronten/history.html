@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+ 
+<h2>Transaction History</h2>
+ 
+<div class="form-grid">
+    <div class="form-group">
+        <label>Account Number</label>
+        <input type="text" id="account_number" placeholder="e.g. ACC123456789">
+    </div>
+    <div class="form-group">
+        <label>Filter by Type</label>
+        <select id="txn_type">
+            <option value="">All Transactions</option>
+            <option value="DEPOSIT">Deposits</option>
+            <option value="WITHDRAWAL">Withdrawals</option>
+            <option value="TRANSFER_IN">Transfers In</option>
+            <option value="TRANSFER_OUT">Transfers Out</option>
+        </select>
+    </div>
+</div>
+ 
+<div class="form-actions">
+    <button class="btn btn-gold" id="submitBtn" onclick="loadHistory()">View History</button>
+    <button class="btn btn-primary" onclick="reset()">Clear</button>
+</div>
+ 
+<div id="responseBox" class="response-box"></div>
+ 
+<script>
+const API = 'http://127.0.0.1:8000';
+ 
+const icons = {
+    DEPOSIT:      { emoji:'💰', cls:'deposit',     label:'Deposit' },
+    WITHDRAWAL:   { emoji:'💸', cls:'withdrawal',  label:'Withdrawal' },
+    TRANSFER_IN:  { emoji:'📥', cls:'transfer-in', label:'Transfer In' },
+    TRANSFER_OUT: { emoji:'📤', cls:'transfer-out',label:'Transfer Out' },
+};
+ 
+async function loadHistory() {
+    const btn = document.getElementById('submitBtn');
+    const box = document.getElementById('responseBox');
+    box.className = 'response-box'; box.innerHTML = '';
+ 
+    const acc     = document.getElementById('account_number').value.trim();
+    const filter  = document.getElementById('txn_type').value;
+ 
+    if (!acc) {
+        box.className = 'response-box error';
+        box.innerHTML = '<strong>❌ Missing Field</strong>Please enter an account number.';
+        return;
+    }
+ 
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Loading...';
+ 
+    try {
+        let url = `${API}/transactions/${acc}?limit=20`;
+        if (filter) url += `&txn_type=${filter}`;
+ 
+        const res  = await fetch(url);
+        const data = await res.json();
+ 
+        if (res.ok) {
+            if (data.length === 0) {
+                box.className = 'response-box success';
+                box.innerHTML = `<strong>📭 No Transactions</strong>No transactions found for this account.`;
+            } else {
+                const rows = data.map(txn => {
+                    const info   = icons[txn.transaction_type] || { emoji:'🔄', cls:'', label: txn.transaction_type };
+                    const isCredit = ['DEPOSIT','TRANSFER_IN'].includes(txn.transaction_type);
+                    const sign   = isCredit ? '+' : '−';
+                    const cls    = isCredit ? 'credit' : 'debit';
+                    const date   = new Date(txn.created_at).toLocaleString('en-IN', {
+                        day:'2-digit', month:'short', year:'numeric',
+                        hour:'2-digit', minute:'2-digit'
+                    });
+                    const related = txn.related_account
+                        ? `<div style="font-size:11px;color:#8a9bb0;margin-top:1px">${isCredit ? 'From' : 'To'}: ${txn.related_account}</div>`
+                        : '';
+                    return `
+                        <div class="txn-item">
+                            <div class="txn-icon ${info.cls}">${info.emoji}</div>
+                            <div class="txn-info">
+                                <div class="txn-type">${info.label}</div>
+                                <div class="txn-date">${date}</div>
+                                ${related}
+                                ${txn.description ? `<div style="font-size:11px;color:#8a9bb0">${txn.description}</div>` : ''}
+                            </div>
+                            <div>
+                                <div class="txn-amount ${cls}">${sign} ₹${parseFloat(txn.amount).toLocaleString('en-IN', {minimumFractionDigits:2})}</div>
+                                <div style="font-size:11px;color:#8a9bb0;text-align:right;margin-top:2px">Bal: ₹${parseFloat(txn.balance_after).toLocaleString('en-IN', {minimumFractionDigits:2})}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+ 
+                box.className = 'response-box success';
+                box.innerHTML = `
+                    <strong>📋 Last ${data.length} Transaction(s)</strong>
+                    <div class="result-card txn-list" style="padding:8px 14px">${rows}</div>
+                `;
+            }
+        } else {
+            box.className = 'response-box error';
+            box.innerHTML = `<strong>❌ Error ${res.status}</strong>${data.detail || JSON.stringify(data)}`;
+        }
+    } catch (e) {
+        box.className = 'response-box error';
+        box.innerHTML = `<strong>❌ Connection Error</strong>Could not reach the API.`;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'View History';
+    }
+}
+ 
+function reset() {
+    document.getElementById('account_number').value = '';
+    document.getElementById('txn_type').value = '';
+    const box = document.getElementById('responseBox');
+    box.className = 'response-box'; box.innerHTML = '';
+}
+</script>
+</body>
+</html>
