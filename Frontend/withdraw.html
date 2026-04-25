@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+ 
+<h2>Withdraw Amount</h2>
+ 
+<div class="form-grid">
+    <div class="form-group">
+        <label>Account Number</label>
+        <input type="text" id="account_number" placeholder="e.g. ACC123456789">
+    </div>
+    <div class="form-group">
+        <label>Amount (₹)</label>
+        <input type="number" id="amount" min="1" placeholder="Enter amount">
+    </div>
+    <div class="form-group">
+        <label>PIN</label>
+        <input type="password" id="pin" maxlength="4" placeholder="4-digit PIN">
+    </div>
+    <div class="form-group">
+        <label>Description (optional)</label>
+        <input type="text" id="description" placeholder="e.g. ATM withdrawal">
+    </div>
+</div>
+ 
+<div style="margin-top:12px;padding:10px 14px;background:#fff7ed;border:1px solid #fcd9a8;border-radius:8px;font-size:12.5px;color:#92540a;">
+    ⚠️ Requested Amount must be greater or equal to Current Amount.
+</div>
+ 
+<div class="form-actions">
+    <button class="btn btn-danger" id="submitBtn" onclick="withdraw()">Withdraw</button>
+    <button class="btn btn-primary" onclick="reset()">Clear</button>
+</div>
+ 
+<div id="responseBox" class="response-box"></div>
+ 
+<script>
+const API = 'http://127.0.0.1:8000';
+ 
+async function withdraw() {
+    const btn = document.getElementById('submitBtn');
+    const box = document.getElementById('responseBox');
+    box.className = 'response-box'; box.innerHTML = '';
+ 
+    const payload = {
+        account_number: document.getElementById('account_number').value.trim(),
+        amount:         parseFloat(document.getElementById('amount').value),
+        pin:            document.getElementById('pin').value,
+        description:    document.getElementById('description').value.trim() || null,
+    };
+ 
+    if (!payload.account_number || !payload.amount || !payload.pin) {
+        box.className = 'response-box error';
+        box.innerHTML = '<strong>❌ Missing Fields</strong>Account number, amount and PIN are required.';
+        return;
+    }
+ 
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Processing...';
+ 
+    try {
+        const res = await fetch(`${API}/transactions/withdraw`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+ 
+        if (res.ok) {
+            box.className = 'response-box success';
+            box.innerHTML = `
+                <strong>✅ Withdrawal Successful!</strong>
+                <div class="result-card">
+                    <div class="result-row"><span>Transaction ID</span><span style="font-family:monospace">${data.transaction_id}</span></div>
+                    <div class="result-row"><span>Account</span><span>${data.account_number}</span></div>
+                    <div class="result-row"><span>Amount Withdrawn</span><span style="color:#c0392b;font-weight:600">− ₹${parseFloat(data.amount).toLocaleString('en-IN', {minimumFractionDigits:2})}</span></div>
+                    <div class="result-row"><span>Balance After</span><span style="font-family:'Playfair Display',serif;font-size:17px">₹${parseFloat(data.balance_after).toLocaleString('en-IN', {minimumFractionDigits:2})}</span></div>
+                    <div class="result-row"><span>Date & Time</span><span>${new Date(data.created_at).toLocaleString('en-IN')}</span></div>
+                </div>
+            `;
+            document.getElementById('amount').value = '';
+            document.getElementById('pin').value = '';
+            document.getElementById('description').value = '';
+        } else {
+            box.className = 'response-box error';
+            box.innerHTML = `<strong>❌ Error ${res.status}</strong>${data.detail || JSON.stringify(data)}`;
+        }
+    } catch (e) {
+        box.className = 'response-box error';
+        box.innerHTML = `<strong>❌ Connection Error</strong>Could not reach the API. Is the server running?`;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Withdraw';
+    }
+}
+ 
+function reset() {
+    ['account_number','amount','pin','description'].forEach(id => document.getElementById(id).value = '');
+    const box = document.getElementById('responseBox');
+    box.className = 'response-box'; box.innerHTML = '';
+}
+</script>
+</body>
+</html>
+ 

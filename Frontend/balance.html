@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+ 
+<h2>Check Balance</h2>
+ 
+<div class="form-grid">
+    <div class="form-group">
+        <label>Account Number</label>
+        <input type="text" id="account_number" placeholder="e.g. ACC123456789"
+               onkeydown="if(event.key==='Enter') checkBalance()">
+    </div>
+</div>
+ 
+<div class="form-actions">
+    <button class="btn btn-gold" id="submitBtn" onclick="checkBalance()">Check Balance</button>
+    <button class="btn btn-primary" onclick="reset()">Clear</button>
+</div>
+ 
+<div id="responseBox" class="response-box"></div>
+ 
+<script>
+const API = 'http://127.0.0.1:8000';
+ 
+async function checkBalance() {
+    const btn = document.getElementById('submitBtn');
+    const box = document.getElementById('responseBox');
+    box.className = 'response-box'; box.innerHTML = '';
+ 
+    const acc = document.getElementById('account_number').value.trim();
+    if (!acc) {
+        box.className = 'response-box error';
+        box.innerHTML = '<strong>❌ Missing Field</strong>Please enter an account number.';
+        return;
+    }
+ 
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Fetching...';
+ 
+    try {
+        const res = await fetch(`${API}/accounts/${acc}/balance`);
+        const data = await res.json();
+ 
+        if (res.ok) {
+            box.className = 'response-box success';
+            box.innerHTML = `
+                <strong>✅ Account Found</strong>
+                <div class="result-card">
+                    <div class="result-row"><span>Account Holder</span><span>${data.full_name}</span></div>
+                    <div class="result-row"><span>Account Number</span><span style="font-family:monospace">${data.account_number}</span></div>
+                    <div class="result-row"><span>Account Type</span><span><span class="account-badge">${data.account_type}</span></span></div>
+                    <div style="text-align:center;padding:16px 0 8px">
+                        <div style="font-size:11px;color:#8a9bb0;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Available Balance</div>
+                        <div class="balance-big">₹${parseFloat(data.balance).toLocaleString('en-IN', {minimumFractionDigits:2})}</div>
+                    </div>
+                </div>
+            `;
+        } else {
+            box.className = 'response-box error';
+            box.innerHTML = `<strong>❌ Error ${res.status}</strong>${data.detail || JSON.stringify(data)}`;
+        }
+    } catch (e) {
+        box.className = 'response-box error';
+        box.innerHTML = `<strong>❌ Connection Error</strong>Could not reach the API. Is the server running?`;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Check Balance';
+    }
+}
+ 
+function reset() {
+    document.getElementById('account_number').value = '';
+    const box = document.getElementById('responseBox');
+    box.className = 'response-box'; box.innerHTML = '';
+}
+</script>
+</body>
+</html>
