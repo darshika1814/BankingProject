@@ -90,7 +90,7 @@ uvicorn main:app --reload
 * Use a live server extension in VS Code
 
 
-## 5. Frontend Configuration
+### 5. Frontend Configuration
 
 * Change the `API` variable in each HTML file to match your backend server URL  
   (e.g., Render URL or localhost during development)

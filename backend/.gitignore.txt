@@ -1,4 +1,0 @@
-/.venv/*
-__pycache__
-.venv/
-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
