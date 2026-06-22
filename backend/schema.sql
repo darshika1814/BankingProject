@@ -1,9 +1,7 @@
-CREATE DATABASE IF NOT EXISTS banking_db;
-USE banking_db;
+--CREATE DATABASE IF NOT EXISTS banking_db;
+--USE banking_db;
  
--- ------------------------------------------------------------
---  Accounts Table
--- ------------------------------------------------------------
+USE sql12831004;
 CREATE TABLE IF NOT EXISTS accounts (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     account_number   VARCHAR(12)  NOT NULL UNIQUE,          -- e.g. ACC000000001
